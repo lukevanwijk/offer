@@ -76,18 +76,25 @@ function notify_(d, street, suburb) {
   try {
     const terms = [d.finance && d.finance !== 'None' ? 'Finance ' + d.finance : 'No finance',
                    d.settlement ? 'Settle ' + d.settlement : ''].filter(Boolean).join(' · ');
-    UrlFetchApp.fetch('https://ntfy.sh/' + encodeURIComponent(SETTINGS.ntfyTopic), {
+    const resp = UrlFetchApp.fetch('https://ntfy.sh/' + encodeURIComponent(SETTINGS.ntfyTopic), {
       method: 'post',
       payload: `$${d.amount} on ${street}, ${suburb}\n${terms}\nCheck your email for the full offer.`,
-      headers: {
+      headers: Object.assign(ntfyAuth_(), {
         Title: 'New offer received',
         Tags: 'house,moneybag',
         Priority: 'high',
         Click: 'https://mail.google.com/mail/u/0/#search/' + encodeURIComponent('subject:"New offer" ' + street),
-      },
+      }),
       muteHttpExceptions: true,
     });
+    console.log('ntfy ' + resp.getResponseCode() + ' ' + resp.getContentText().slice(0, 300));
   } catch (err) { console.warn('ntfy failed', err); }
+}
+
+/** ntfy access token, kept in Project Settings → Script properties as NTFY_TOKEN (never in the code). */
+function ntfyAuth_() {
+  const t = PropertiesService.getScriptProperties().getProperty('NTFY_TOKEN');
+  return t ? { Authorization: 'Bearer ' + t } : {};
 }
 
 /** Run from the editor to check the phone alert on its own. */
