@@ -19,6 +19,9 @@ const SETTINGS = {
   office:   'Elders Shailer Park',
   phone:    '0438 015 656',
   email:    'luke.vanwijk@eldersrealestate.com.au',
+  // Phone alert via ntfy (https://ntfy.sh). Subscribe to this topic in the ntfy app.
+  // Anyone who knows the topic name can read it, so keep it private. Leave blank to turn alerts off.
+  ntfyTopic: 'lukevw-offers-470b62d6cd',
 };
 
 const C = { red: '#c8102e', ink: '#1b1c1e', muted: '#6d6a64', line: '#e4ded4', cream: '#f7f4ef' };
@@ -64,6 +67,32 @@ function sendOffer_(d) {
   const opts = { htmlBody: html, name: SETTINGS.fromName, replyTo: d.b1email, attachments };
   if (SETTINGS.cc) opts.cc = SETTINGS.cc;
   GmailApp.sendEmail(SETTINGS.sendTo, subject, plainText_(d, street, suburb, received), opts);
+  notify_(d, street, suburb);
+}
+
+/** Push alert to your phone via ntfy. Address and price only; buyer details stay in the email. */
+function notify_(d, street, suburb) {
+  if (!SETTINGS.ntfyTopic) return;
+  try {
+    const terms = [d.finance && d.finance !== 'None' ? 'Finance ' + d.finance : 'No finance',
+                   d.settlement ? 'Settle ' + d.settlement : ''].filter(Boolean).join(' · ');
+    UrlFetchApp.fetch('https://ntfy.sh/' + encodeURIComponent(SETTINGS.ntfyTopic), {
+      method: 'post',
+      payload: `$${d.amount} on ${street}, ${suburb}\n${terms}\nCheck your email for the full offer.`,
+      headers: {
+        Title: 'New offer received',
+        Tags: 'house,moneybag',
+        Priority: 'high',
+        Click: 'https://mail.google.com/mail/u/0/#search/' + encodeURIComponent('subject:"New offer" ' + street),
+      },
+      muteHttpExceptions: true,
+    });
+  } catch (err) { console.warn('ntfy failed', err); }
+}
+
+/** Run from the editor to check the phone alert on its own. */
+function sendTestAlert() {
+  notify_({ amount: '760,000', finance: '14 days', settlement: '30 days' }, '1 Holder Street', 'Loganholme');
 }
 
 /* ---------- rendering ---------- */
