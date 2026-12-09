@@ -21,7 +21,7 @@ const SETTINGS = {
   email:    'luke.vanwijk@eldersrealestate.com.au',
   // Phone alert via ntfy (https://ntfy.sh). Subscribe to this topic in the ntfy app.
   // Anyone who knows the topic name can read it, so keep it private. Leave blank to turn alerts off.
-  ntfyTopic: 'lukevw-offers-470b62d6cd',
+  ntfyTopic: '',   // set in the Google copy only; this repo is public
 };
 
 const C = { red: '#c8102e', ink: '#1b1c1e', muted: '#6d6a64', line: '#e4ded4', cream: '#f7f4ef' };
